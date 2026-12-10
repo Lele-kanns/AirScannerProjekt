@@ -93,9 +93,25 @@ In IntelliJ: Rechtsklick auf `flightapi/Beispiel.java` → *Run*. Oder in PowerS
 
 ## Live-Flugzeuge auf dem Globus
 
-`FlugzeugPunkte` zeigt alle Flugzeuge, die gerade in der Luft sind, als rote Punkte auf dem Globus.
+`FlugzeugEbene` zeigt alle Flugzeuge, die gerade in der Luft sind, als kleine 3D-Flugzeuge auf dem
+Globus: an ihrer Position, in Flugrichtung gedreht und umso höher über der Erde, je höher sie
+fliegen. Die Farbe zeigt die Höhe ebenfalls: grün tief, gelb mittel, rot auf Reiseflughöhe.
 Die Daten kommen von OpenSky und werden alle 60 Sekunden im Hintergrund neu geladen. Im Terminal
 erscheint dann z. B. `[Flugdaten 12:00:00] 9876 Flugzeuge auf dem Globus`.
-Intervall, Bereich (Welt oder Deutschland), Farbe und Punktgröße stehen als Konstanten oben in
-`FlugzeugPunkte.java`. In `MyApplication.java` ist dafür nur eine Zeile dazugekommen
-(`root.getChildren().add(new FlugzeugPunkte(earthRadius));`).
+
+Alle Einstellungen (Intervall, Welt oder Deutschland, Modellgröße, Höhe pro Kilometer, Farben)
+stehen als Konstanten oben in `FlugzeugEbene.java`. In `MyApplication.java` ist dafür nur eine
+Zeile dazugekommen (`root.getChildren().add(new FlugzeugEbene(earthRadius));`).
+
+### Eigenes Flugzeugmodell
+
+Ohne weitere Dateien wird ein eingebautes Low-Poly-Flugzeug (26 Dreiecke) benutzt. Für ein eigenes
+Modell eine OBJ-Datei als `src/main/resources/flugzeug.obj` speichern. Beim Start steht dann im
+Terminal `[Flugzeugmodell] flugzeug.obj geladen: … Dreiecke`.
+
+- Das Modell wird für jedes Flugzeug kopiert, oft 10.000-mal. Es sollte also **wenige Dreiecke**
+  haben, am besten unter 300.
+- Zeigt das Flugzeug in die falsche Richtung oder liegt auf der Seite, die Achsen `OBJ_VORNE`
+  (wohin die Nase zeigt, z. B. `"+Z"`, `"-Z"`, `"+X"`) und `OBJ_OBEN` (meist `"+Y"`) in
+  `FlugzeugEbene.java` anpassen.
+- Gelesen werden nur die Form (`v`- und `f`-Zeilen), keine Texturen. Die Farbe kommt von der Höhe.
