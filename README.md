@@ -107,10 +107,11 @@ Zeile dazugekommen (`root.getChildren().add(new FlugzeugEbene(earthRadius));`).
 
 Benutzt wird `src/main/resources/flugzeug.obj`: der Passagierjet „jet airplane“ von
 [OpenGameArt](https://opengameart.org/content/jet-airplane) (Lizenz CC0), aus
-`passengerjet_gear_up.blend` umgewandelt und auf **226 Dreiecke** vereinfacht (Original: 2264).
-Beim Start steht im Terminal `[Flugzeugmodell] flugzeug.obj geladen: 226 Dreiecke`.
+`passengerjet_gear_up.blend` mit Blender optimiert: Triebwerks-Innenleben entfernt, doppelte Punkte
+zusammengeführt, alle Flächen nach außen gedreht und symmetrisch auf **200 Dreiecke** vereinfacht
+(Original: 2264). Beim Start steht im Terminal `[Flugzeugmodell] flugzeug.obj geladen: 200 Dreiecke`.
 
-- Ruckelt es bei vielen Flugzeugen, `flugzeug_einfach.obj` (134 Dreiecke) in `flugzeug.obj`
+- Ruckelt es bei vielen Flugzeugen, `flugzeug_einfach.obj` (120 Dreiecke) in `flugzeug.obj`
   umbenennen. Oder in `FlugzeugEbene.java` `WELTWEIT = false` setzen (nur Deutschland).
 - Fehlt `flugzeug.obj`, wird ein eingebautes, sehr einfaches Flugzeug (26 Dreiecke) benutzt.
 - Ein anderes Modell: als OBJ unter demselben Namen speichern. Es wird für jedes Flugzeug kopiert,
@@ -118,3 +119,7 @@ Beim Start steht im Terminal `[Flugzeugmodell] flugzeug.obj geladen: 226 Dreieck
   Richtung oder liegt auf der Seite, `OBJ_VORNE` (wohin die Nase zeigt, z. B. `"+Z"`, `"-Z"`,
   `"+X"`) und `OBJ_OBEN` (meist `"+Y"`) in `FlugzeugEbene.java` anpassen.
 - Gelesen werden nur die Form (`v`- und `f`-Zeilen), keine Texturen. Die Farbe kommt von der Höhe.
+- Ob die Dreiecke eines Modells richtig herum liegen, prüft `FlugzeugEbene` selbst und dreht sie bei
+  Bedarf um. Sonst sähe man nur die unbeleuchteten Rückseiten und die Flugzeuge wären schwarz.
+  Zusätzlich leuchten die Flugzeuge leicht selbst (`EIGENLEUCHTEN`), damit sie auch auf der
+  Schattenseite farbig bleiben.

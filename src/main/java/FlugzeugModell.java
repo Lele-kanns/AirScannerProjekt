@@ -22,10 +22,26 @@ public class FlugzeugModell {
     final float[] punkte;
     /** Dreiecke als Index-Tripel in {@link #punkte}. */
     final int[] dreiecke;
+    /**
+     * Vorzeichenbehaftetes Volumen in (vorne, rechts, oben)-Koordinaten. Am Vorzeichen erkennt
+     * {@link FlugzeugEbene}, ob die Dreiecke umgedreht werden müssen, damit ihre Außenseite nach
+     * außen zeigt (sonst sieht man nur die unbeleuchteten Rückseiten und das Flugzeug ist schwarz).
+     */
+    final double volumen;
 
     private FlugzeugModell(float[] punkte, int[] dreiecke) {
         this.punkte = punkte;
         this.dreiecke = dreiecke;
+        double v = 0;
+        for (int i = 0; i + 2 < dreiecke.length; i += 3) {
+            int a = dreiecke[i] * 3;
+            int b = dreiecke[i + 1] * 3;
+            int c = dreiecke[i + 2] * 3;
+            v += (punkte[a] * (punkte[b + 1] * punkte[c + 2] - punkte[b + 2] * punkte[c + 1])
+                    - punkte[a + 1] * (punkte[b] * punkte[c + 2] - punkte[b + 2] * punkte[c])
+                    + punkte[a + 2] * (punkte[b] * punkte[c + 1] - punkte[b + 1] * punkte[c])) / 6;
+        }
+        this.volumen = v;
     }
 
     public int anzahlPunkte() {

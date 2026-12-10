@@ -56,6 +56,12 @@ public class FlugzeugEbene extends Group {
     /** Farbe, wenn {@link #FARBE_NACH_HOEHE} aus ist. */
     private static final Color FARBE = Color.GOLD;
 
+    /**
+     * Wie stark die Flugzeuge selbst leuchten (0 = gar nicht, 1 = voll). Sorgt dafür, dass sie auch
+     * auf der vom Licht abgewandten Seite nicht schwarz werden.
+     */
+    private static final double EIGENLEUCHTEN = 0.35;
+
     /** Ab dieser Höhe ist die Farbe ganz rot. */
     private static final double FARBE_MAX_HOEHE_METER = 12500;
 
@@ -77,7 +83,10 @@ public class FlugzeugEbene extends Group {
 
         PhongMaterial material = new PhongMaterial(FARBE_NACH_HOEHE ? Color.WHITE : FARBE);
         if (FARBE_NACH_HOEHE) {
-            material.setDiffuseMap(farbverlauf());
+            material.setDiffuseMap(farbverlauf(1.0));
+            material.setSelfIlluminationMap(farbverlauf(EIGENLEUCHTEN));
+        } else {
+            material.setSelfIlluminationMap(einfarbig(FARBE.deriveColor(0, 1, EIGENLEUCHTEN, 1)));
         }
         flugzeuge.setMaterial(material);
         flugzeuge.setCullFace(CullFace.NONE);
@@ -130,6 +139,11 @@ public class FlugzeugEbene extends Group {
         LatLon umrechnung = new LatLon();
         int modellPunkte = modell.anzahlPunkte();
         int modellDreiecke = modell.anzahlDreiecke();
+
+        // Außenseite eines Dreiecks ist für JavaFX die Seite, auf die (b - a) x (c - a) zeigt.
+        // Die Umrechnung (vorne, rechts, oben) -> Welt spiegelt; je nach Modell müssen die
+        // Dreiecke daher umgedreht werden, damit ihre Außenseite außen liegt.
+        boolean umdrehen = modell.volumen * spiegelung() < 0;
 
         float[] punkte = new float[liste.size() * modellPunkte * 3];
         float[] texturen = new float[liste.size() * 2];
@@ -185,8 +199,15 @@ public class FlugzeugEbene extends Group {
             texturen[t++] = (float) ((Math.round(anteil * (FARBSTUFEN - 1)) + 0.5) / FARBSTUFEN);
             texturen[t++] = 0.5f;
 
-            for (int i = 0; i < modellDreiecke * 3; i++) {
-                flaechen[f++] = ersterPunkt + modell.dreiecke[i];
+            for (int i = 0; i < modellDreiecke * 3; i += 3) {
+                int a = modell.dreiecke[i];
+                int b = modell.dreiecke[umdrehen ? i + 2 : i + 1];
+                int c = modell.dreiecke[umdrehen ? i + 1 : i + 2];
+                flaechen[f++] = ersterPunkt + a;
+                flaechen[f++] = nummer;
+                flaechen[f++] = ersterPunkt + b;
+                flaechen[f++] = nummer;
+                flaechen[f++] = ersterPunkt + c;
                 flaechen[f++] = nummer;
             }
             nummer++;
@@ -199,14 +220,39 @@ public class FlugzeugEbene extends Group {
         return mesh;
     }
 
-    /** Farbverlauf von Grün (Boden) über Gelb zu Rot (Reiseflughöhe). */
-    private static WritableImage farbverlauf() {
+    /**
+     * +1 oder -1: ob die Umrechnung (vorne, rechts, oben) -> Welt die Form spiegelt.
+     * Wird an einem Beispielpunkt ausgerechnet; die Richtung ist überall gleich.
+     */
+    static double spiegelung() {
+        // Basis wie in baueMesh bei 0°/0°, Kurs 0: vorne = Norden, oben = nach außen
+        double[] oben = {0, 0, 1};
+        double[] vorne = {0, -1, 0};
+        double[] rechts = {
+            vorne[1] * oben[2] - vorne[2] * oben[1],
+            vorne[2] * oben[0] - vorne[0] * oben[2],
+            vorne[0] * oben[1] - vorne[1] * oben[0],
+        };
+        double det = vorne[0] * (rechts[1] * oben[2] - rechts[2] * oben[1])
+                - vorne[1] * (rechts[0] * oben[2] - rechts[2] * oben[0])
+                + vorne[2] * (rechts[0] * oben[1] - rechts[1] * oben[0]);
+        return Math.signum(det);
+    }
+
+    /** Farbverlauf von Grün (Boden) über Gelb zu Rot (Reiseflughöhe), mit Helligkeit {@code hell}. */
+    private static WritableImage farbverlauf(double hell) {
         WritableImage bild = new WritableImage(FARBSTUFEN, 1);
         PixelWriter stift = bild.getPixelWriter();
         for (int x = 0; x < FARBSTUFEN; x++) {
             double anteil = x / (double) (FARBSTUFEN - 1);
-            stift.setColor(x, 0, Color.hsb(120 * (1 - anteil), 0.9, 1.0));
+            stift.setColor(x, 0, Color.hsb(120 * (1 - anteil), 0.9, hell));
         }
+        return bild;
+    }
+
+    private static WritableImage einfarbig(Color farbe) {
+        WritableImage bild = new WritableImage(1, 1);
+        bild.getPixelWriter().setColor(0, 0, farbe);
         return bild;
     }
 }
