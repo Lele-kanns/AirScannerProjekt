@@ -8,7 +8,7 @@ import java.util.List;
  *
  * <p>Starten: in IntelliJ Rechtsklick auf diese Datei → Run 'Beispiel.main()', oder
  * <pre>
- *   .\mvnw.cmd compile exec:java "-Dexec.mainClass=flightapi.Beispiel"
+ *   mvn compile exec:java "-Dexec.mainClass=flightapi.Beispiel"
  * </pre>
  *
  * Für die Flugsuche muss der gflights-Server laufen (im FlightAPI-Ordner: {@code uv run gflights serve}).

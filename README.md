@@ -4,25 +4,30 @@ JavaFX-Anwendung (3D-Globus mit Ländern und Flugzeugen).
 
 ## Voraussetzungen
 
-- JDK 21 oder neuer (das Projekt nutzt JavaFX 21)
-- Maven muss **nicht** installiert sein: Der Maven Wrapper (`mvnw` / `mvnw.cmd`) lädt
-  beim ersten Aufruf automatisch Maven 3.10.2 herunter.
+- **JDK 21 oder neuer** (das Projekt nutzt JavaFX 21), z. B. Temurin von https://adoptium.net
+- **Maven** (getestet mit 3.10.2), selbst installiert, siehe unten. Das Repo enthält keinen Maven
+  Wrapper, Maven wird also nicht automatisch heruntergeladen.
+
+### Maven unter Windows installieren
+
+1. `apache-maven-3.10.2-bin.zip` von https://maven.apache.org/download.cgi herunterladen und
+   entpacken, z. B. nach `C:\Program Files\Maven\apache-maven-3.10.2`.
+2. Windows-Suche → „Umgebungsvariablen bearbeiten“ → bei *Path* den Ordner
+   `C:\Program Files\Maven\apache-maven-3.10.2\bin` hinzufügen.
+3. `JAVA_HOME` muss auf das JDK zeigen (der Java-Ordner ohne `\bin`).
+4. Neues PowerShell-Fenster öffnen und prüfen: `mvn -v`
+
+In IntelliJ geht es auch ohne eigene Installation: IntelliJ bringt Maven mit (Maven-Tab rechts).
 
 ## Starten
 
-Windows:
+Im Projektordner:
 
 ```
-mvnw.cmd javafx:run
+mvn javafx:run
 ```
 
-macOS / Linux:
-
-```
-./mvnw javafx:run
-```
-
-Nur kompilieren: `mvnw.cmd compile` bzw. `./mvnw compile`
+Nur kompilieren: `mvn compile`
 
 ## Flugdaten im Code abfragen (Paket `flightapi`)
 
@@ -88,7 +93,7 @@ mit dem vollständigen JSON, falls du weitere Werte brauchst.
 In IntelliJ: Rechtsklick auf `flightapi/Beispiel.java` → *Run*. Oder in PowerShell:
 
 ```
-.\mvnw.cmd compile exec:java "-Dexec.mainClass=flightapi.Beispiel"
+mvn compile exec:java "-Dexec.mainClass=flightapi.Beispiel"
 ```
 
 ## Live-Flugzeuge auf dem Globus
