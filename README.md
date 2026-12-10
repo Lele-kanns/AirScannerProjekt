@@ -29,6 +29,20 @@ mvn javafx:run
 
 Nur kompilieren: `mvn compile`
 
+### Netz mit Proxy (Schule, Firma)
+
+Kommen keine Flugzeuge und im Terminal steht `connect timed out`, braucht das Netz meist einen
+Proxy. Dann im Projektordner eine Datei **`proxy.txt`** anlegen, mit Adresse und Port des Proxys
+in einer Zeile, z. B.:
+
+```
+proxy.schule.de:8080
+```
+
+Adresse und Port stehen unter *Windows-Einstellungen → Netzwerk und Internet → Proxy*, sonst
+bei der IT erfragen. Beim Start erscheint dann `[Proxy] benutze proxy.schule.de:8080`.
+Die Datei ist persönlich und wird nicht ins Repo hochgeladen (steht in `.gitignore`).
+
 ## Flugdaten im Code abfragen (Paket `flightapi`)
 
 Das Paket `src/main/java/flightapi` bringt die Funktionen aus

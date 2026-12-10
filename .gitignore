@@ -44,3 +44,6 @@ build/
 mvnw
 mvnw.cmd
 .mvn/wrapper/
+
+### Persönliche Proxy-Einstellung (siehe README) ###
+proxy.txt

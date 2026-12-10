@@ -2,6 +2,7 @@ package flightapi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -9,6 +10,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,13 +46,23 @@ public class LiveFlugzeuge {
         }
     }
 
+    /**
+     * Proxy für alle Abfragen. Reihenfolge:
+     * <ol>
+     *   <li>Datei {@code proxy.txt} im Projektordner mit einer Zeile wie {@code proxy.schule.de:8080}</li>
+     *   <li>Umgebungsvariable {@code AIRSCANNER_PROXY} im selben Format</li>
+     *   <li>sonst die Proxy-Einstellungen des Systems (bzw. direkt, wenn keine gesetzt sind)</li>
+     * </ol>
+     */
+    private static final ProxySelector PROXY = proxyAuswaehlen();
+
     private static final String OPENSKY_URL = "https://opensky-network.org/api/states/all";
     private static final String ADSBDB_URL = "https://api.adsbdb.com/v0";
 
     private final HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(20))
-            .proxy(ProxySelector.getDefault())
+            .proxy(PROXY)
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
@@ -179,11 +192,49 @@ public class LiveFlugzeuge {
     /** Welchen Proxy Java für diese Adresse nimmt, für Fehlermeldungen ("DIRECT" = keiner). */
     private static String proxyFuer(URI uri) {
         try {
-            ProxySelector auswahl = ProxySelector.getDefault();
-            return auswahl == null ? "DIRECT" : auswahl.select(uri).toString();
+            return PROXY == null ? "DIRECT" : PROXY.select(uri).toString();
         } catch (RuntimeException e) {
             return "unbekannt";
         }
+    }
+
+    private static ProxySelector proxyAuswaehlen() {
+        String quelle = null;
+        String eintrag = null;
+        Path datei = Path.of("proxy.txt");
+        if (Files.isRegularFile(datei)) {
+            try {
+                for (String zeile : Files.readAllLines(datei, StandardCharsets.UTF_8)) {
+                    zeile = zeile.strip();
+                    if (!zeile.isEmpty() && !zeile.startsWith("#")) {
+                        eintrag = zeile;
+                        quelle = datei.toAbsolutePath().toString();
+                        break;
+                    }
+                }
+            } catch (IOException e) {
+                System.out.println("[Proxy] " + datei.toAbsolutePath() + " nicht lesbar: " + e.getMessage());
+            }
+        }
+        if (eintrag == null && System.getenv("AIRSCANNER_PROXY") != null && !System.getenv("AIRSCANNER_PROXY").isBlank()) {
+            eintrag = System.getenv("AIRSCANNER_PROXY").strip();
+            quelle = "Umgebungsvariable AIRSCANNER_PROXY";
+        }
+        if (eintrag != null) {
+            // erlaubt auch "http://proxy.schule.de:8080/"
+            String ohne = eintrag.replaceFirst("^[a-zA-Z]+://", "").replaceFirst("/.*$", "");
+            int doppelpunkt = ohne.lastIndexOf(':');
+            try {
+                String host = ohne.substring(0, doppelpunkt);
+                int port = Integer.parseInt(ohne.substring(doppelpunkt + 1));
+                System.out.println("[Proxy] benutze " + host + ":" + port + " (aus " + quelle + ")");
+                return ProxySelector.of(InetSocketAddress.createUnresolved(host, port));
+            } catch (RuntimeException e) {
+                System.out.println("[Proxy] Eintrag \"" + eintrag + "\" aus " + quelle
+                        + " ist ungültig, erwartet z. B. proxy.schule.de:8080. Benutze Systemeinstellungen.");
+            }
+        }
+        return ProxySelector.getDefault();
     }
 
     private static String enc(String text) {
