@@ -90,3 +90,12 @@ In IntelliJ: Rechtsklick auf `flightapi/Beispiel.java` → *Run*. Oder in PowerS
 ```
 .\mvnw.cmd compile exec:java "-Dexec.mainClass=flightapi.Beispiel"
 ```
+
+## Live-Flugzeuge auf dem Globus
+
+`FlugzeugPunkte` zeigt alle Flugzeuge, die gerade in der Luft sind, als rote Punkte auf dem Globus.
+Die Daten kommen von OpenSky und werden alle 60 Sekunden im Hintergrund neu geladen. Im Terminal
+erscheint dann z. B. `[Flugdaten 12:00:00] 9876 Flugzeuge auf dem Globus`.
+Intervall, Bereich (Welt oder Deutschland), Farbe und Punktgröße stehen als Konstanten oben in
+`FlugzeugPunkte.java`. In `MyApplication.java` ist dafür nur eine Zeile dazugekommen
+(`root.getChildren().add(new FlugzeugPunkte(earthRadius));`).

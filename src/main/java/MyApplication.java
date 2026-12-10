@@ -99,6 +99,7 @@ public class MyApplication extends Application {
 
         loadGeoJson(countryFillLayer, countryBorderLayer);
         loadCoastlines(root);
+        root.getChildren().add(new FlugzeugPunkte(earthRadius)); // Live-Flugzeuge als Punkte
 
         countries.forEach((key, value) -> System.out.println(key + ": " + value));
 
