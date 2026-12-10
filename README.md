@@ -103,15 +103,18 @@ Alle Einstellungen (Intervall, Welt oder Deutschland, Modellgröße, Höhe pro K
 stehen als Konstanten oben in `FlugzeugEbene.java`. In `MyApplication.java` ist dafür nur eine
 Zeile dazugekommen (`root.getChildren().add(new FlugzeugEbene(earthRadius));`).
 
-### Eigenes Flugzeugmodell
+### Flugzeugmodell
 
-Ohne weitere Dateien wird ein eingebautes Low-Poly-Flugzeug (26 Dreiecke) benutzt. Für ein eigenes
-Modell eine OBJ-Datei als `src/main/resources/flugzeug.obj` speichern. Beim Start steht dann im
-Terminal `[Flugzeugmodell] flugzeug.obj geladen: … Dreiecke`.
+Benutzt wird `src/main/resources/flugzeug.obj`: der Passagierjet „jet airplane“ von
+[OpenGameArt](https://opengameart.org/content/jet-airplane) (Lizenz CC0), aus
+`passengerjet_gear_up.blend` umgewandelt und auf **226 Dreiecke** vereinfacht (Original: 2264).
+Beim Start steht im Terminal `[Flugzeugmodell] flugzeug.obj geladen: 226 Dreiecke`.
 
-- Das Modell wird für jedes Flugzeug kopiert, oft 10.000-mal. Es sollte also **wenige Dreiecke**
-  haben, am besten unter 300.
-- Zeigt das Flugzeug in die falsche Richtung oder liegt auf der Seite, die Achsen `OBJ_VORNE`
-  (wohin die Nase zeigt, z. B. `"+Z"`, `"-Z"`, `"+X"`) und `OBJ_OBEN` (meist `"+Y"`) in
-  `FlugzeugEbene.java` anpassen.
+- Ruckelt es bei vielen Flugzeugen, `flugzeug_einfach.obj` (134 Dreiecke) in `flugzeug.obj`
+  umbenennen. Oder in `FlugzeugEbene.java` `WELTWEIT = false` setzen (nur Deutschland).
+- Fehlt `flugzeug.obj`, wird ein eingebautes, sehr einfaches Flugzeug (26 Dreiecke) benutzt.
+- Ein anderes Modell: als OBJ unter demselben Namen speichern. Es wird für jedes Flugzeug kopiert,
+  oft 10.000-mal, sollte also wenige Dreiecke haben (am besten unter 300). Zeigt es in die falsche
+  Richtung oder liegt auf der Seite, `OBJ_VORNE` (wohin die Nase zeigt, z. B. `"+Z"`, `"-Z"`,
+  `"+X"`) und `OBJ_OBEN` (meist `"+Y"`) in `FlugzeugEbene.java` anpassen.
 - Gelesen werden nur die Form (`v`- und `f`-Zeilen), keine Texturen. Die Farbe kommt von der Höhe.
