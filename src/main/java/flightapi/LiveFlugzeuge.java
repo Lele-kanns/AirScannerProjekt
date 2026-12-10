@@ -2,6 +2,7 @@ package flightapi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
+import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -32,12 +33,23 @@ import java.util.Optional;
  */
 public class LiveFlugzeuge {
 
+    static {
+        // Proxy-Einstellungen von Windows/macOS benutzen (wie der Browser). Ohne das geht Java
+        // immer direkt ins Internet, und in Netzen mit Proxy (Schule, Firma) kommt keine
+        // Verbindung zustande ("connect timed out"). Muss gesetzt sein, bevor Java zum ersten
+        // Mal einen Proxy auswählt; wer es selbst per -Djava.net.useSystemProxies=... setzt, gewinnt.
+        if (System.getProperty("java.net.useSystemProxies") == null) {
+            System.setProperty("java.net.useSystemProxies", "true");
+        }
+    }
+
     private static final String OPENSKY_URL = "https://opensky-network.org/api/states/all";
     private static final String ADSBDB_URL = "https://api.adsbdb.com/v0";
 
     private final HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(10))
+            .connectTimeout(Duration.ofSeconds(20))
+            .proxy(ProxySelector.getDefault())
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
@@ -149,17 +161,28 @@ public class LiveFlugzeuge {
 
     private HttpResponse<String> senden(String url) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(30))
+                .timeout(Duration.ofSeconds(90)) // weltweit sind es mehrere MB
                 .header("Accept", "application/json")
                 .GET()
                 .build();
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new FlightApiException("Keine Verbindung zu " + request.uri().getHost() + ": " + e, e);
+            throw new FlightApiException("Keine Verbindung zu " + request.uri().getHost() + ": " + e
+                    + " (Proxy: " + proxyFuer(request.uri()) + ")", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new FlightApiException("Abgebrochen", e);
+        }
+    }
+
+    /** Welchen Proxy Java für diese Adresse nimmt, für Fehlermeldungen ("DIRECT" = keiner). */
+    private static String proxyFuer(URI uri) {
+        try {
+            ProxySelector auswahl = ProxySelector.getDefault();
+            return auswahl == null ? "DIRECT" : auswahl.select(uri).toString();
+        } catch (RuntimeException e) {
+            return "unbekannt";
         }
     }
 
