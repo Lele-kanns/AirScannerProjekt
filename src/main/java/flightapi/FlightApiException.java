@@ -1,7 +1,7 @@
 package flightapi;
 
 /**
- * Fehler beim Abfragen einer Flug-Datenquelle (gflights-Server, OpenSky oder adsbdb).
+ * Fehler beim Abfragen einer Flug-Datenquelle (OpenSky oder adsbdb).
  *
  * <p>Ungeprüfte Exception: Du musst sie nicht abfangen, kannst es aber, z. B. um bei
  * {@link #istWiederholbar()} später noch einmal zu fragen.
@@ -37,12 +37,12 @@ public class FlightApiException extends RuntimeException {
         return httpStatus;
     }
 
-    /** Fehlertyp des gflights-Servers, z. B. {@code validation_error} oder {@code upstream_blocked}; sonst null. */
+    /** Zusätzlicher Fehlertyp, falls die Quelle einen liefert; sonst null. */
     public String getFehlerTyp() {
         return fehlerTyp;
     }
 
-    /** true, wenn ein späterer neuer Versuch klappen kann (z. B. Zeitüberschreitung, Google blockt kurz). */
+    /** true, wenn ein späterer neuer Versuch klappen kann (z. B. Zeitüberschreitung oder zu viele Abfragen). */
     public boolean istWiederholbar() {
         return wiederholbar;
     }

@@ -38,11 +38,9 @@ Du rufst sie einfach aus deinem eigenen Code auf. Am bestehenden Code ist nichts
 | Klasse | Wofür | Braucht |
 |---|---|---|
 | `LiveFlugzeuge` | Flugzeuge, die gerade fliegen (Position, Höhe, Tempo, Kurs), dazu Flugzeugtyp und Route | Internet (OpenSky, adsbdb) |
-| `FlightApi` | Flugsuche bei Google Flights (Preise, Zeiten, Umstiege), günstigste Tage, Flughäfen, Airlines | laufenden gflights-Server |
-| `Suchanfrage` | Filter für die Flugsuche | – |
 | `Beispiel` | Beispielprogramm für die Konsole | – |
 
-### Live-Flugzeuge (ohne Server)
+### Live-Flugzeuge
 
 ```java
 import flightapi.*;
@@ -58,35 +56,10 @@ live.flugzeugInfo("3c6444").ifPresent(System.out::println);    // Typ, Kennzeich
 ```
 
 OpenSky erlaubt ohne Konto nur eine begrenzte Zahl Abfragen pro Tag. Neue Daten gibt es etwa alle 10 Sekunden.
+Fehler (keine Verbindung, zu viele Abfragen …) kommen als `FlightApiException` mit verständlicher Meldung.
 
-### Flugsuche (mit gflights-Server)
-
-Zuerst den Server starten, im Ordner des FlightAPI-Repos: `uv run gflights serve`.
-
-```java
-FlightApi api = new FlightApi();                               // http://localhost:8000
-
-SuchErgebnis ergebnis = api.suche("FRA", "JFK", LocalDate.of(2027, 3, 10));
-for (Verbindung v : ergebnis.verbindungen()) {
-    System.out.println(v.preis() + " " + v.waehrung() + ", " + v.dauerText() + ", " + v.umstiege() + " Umstiege");
-}
-
-Suchanfrage anfrage = new Suchanfrage("MUC", "LIS", LocalDate.of(2027, 3, 10))
-        .rueckflug(LocalDate.of(2027, 3, 17))
-        .nurDirektfluege()
-        .sortierung(Suchanfrage.Sortierung.GUENSTIGSTE)
-        .waehrung("EUR");
-SuchErgebnis hinfluege = api.suche(anfrage);
-SuchErgebnis rueckfluege = api.rueckfluege(anfrage, hinfluege.verbindungen().get(0));
-
-api.guenstigsteTage(anfrage, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 31));
-api.flughaefenSuchen("München");                               // fragt Google nicht
-api.airlinesSuchen("luft");
-```
-
-Fehler (Server läuft nicht, Datum in der Vergangenheit, Google blockt …) kommen als
-`FlightApiException` mit verständlicher Meldung. Jedes Ergebnis hat zusätzlich ein Feld `roh`
-mit dem vollständigen JSON, falls du weitere Werte brauchst.
+Die frühere Flugsuche über Google Flights (gflights) ist entfernt, wie im FlightAPI-Repo. Das
+Programm nutzt nur noch die offenen Schnittstellen von OpenSky und adsbdb.
 
 ### Beispiel starten
 

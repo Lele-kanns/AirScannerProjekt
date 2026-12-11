@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * @param name      Name des Flughafens
  * @param stadt     Stadt (kann null sein)
  * @param land      Land als ISO-Code ({@code DE}) oder Name, je nach Quelle (kann null sein)
- * @param zeitzone  IANA-Zeitzone, z. B. {@code Europe/Berlin} (kann null sein)
+ * @param zeitzone  IANA-Zeitzone, z. B. {@code Europe/Berlin} (adsbdb liefert keine, daher meist null)
  * @param breitengrad  Breitengrad in Grad (kann null sein)
  * @param laengengrad  Längengrad in Grad (kann null sein)
  */
@@ -23,19 +23,6 @@ public record Flughafen(
         String zeitzone,
         Double breitengrad,
         Double laengengrad) {
-
-    /** Aus einem Flughafen-Objekt des gflights-Servers. */
-    static Flughafen ausGflights(JsonNode n) {
-        return new Flughafen(
-                Json.text(n, "iata"),
-                Json.text(n, "icao"),
-                Json.text(n, "name"),
-                Json.text(n, "city"),
-                Json.text(n, "country"),
-                Json.text(n, "tz"),
-                Json.zahl(n, "lat"),
-                Json.zahl(n, "lon"));
-    }
 
     /** Aus einem Flughafen-Objekt von adsbdb.com (Start/Ziel einer Route). */
     static Flughafen ausAdsbdb(JsonNode n) {
