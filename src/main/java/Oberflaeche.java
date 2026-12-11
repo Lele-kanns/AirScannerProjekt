@@ -5,7 +5,6 @@ import flightapi.Flughafen;
 import flightapi.Gebiet;
 import flightapi.Geo;
 import flightapi.LiveFlugzeug;
-import javafx.animation.AnimationTimer;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
@@ -28,9 +27,6 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
@@ -86,7 +82,6 @@ public class Oberflaeche extends StackPane {
 
     // Bedienelemente, die später aktualisiert werden
     private final Label status = new Label("lade …");
-    private final Label fps = new Label();
     private final Label notfallBanner = new Label();
     private final HBox hinweisBanner = new HBox(10);
     private final Label hinweisText = new Label();
@@ -157,8 +152,6 @@ public class Oberflaeche extends StackPane {
         getChildren().addAll(globusBereich, oben, schwebeInfo);
 
         daten.beiAenderung(this::neueDaten);
-        tastatur();
-        bildrate();
         Timeline sekunde = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> statusZeigen()));
         sekunde.setCycleCount(Timeline.INDEFINITE);
         sekunde.play();
@@ -198,7 +191,7 @@ public class Oberflaeche extends StackPane {
         });
 
         Button neu = new Button("⟳ Neu laden");
-        neu.setTooltip(new Tooltip("Sofort neu laden (F5)"));
+        neu.setTooltip(new Tooltip("Sofort neu laden"));
         neu.setOnAction(e -> daten.jetztLaden());
 
         ToggleButton panels = new ToggleButton("☰ Bereiche");
@@ -474,16 +467,13 @@ public class Oberflaeche extends StackPane {
                 punkt(FlugzeugEbene.FARBE_AUSWAHL, "ausgewählt"));
         sonder.setAlignment(Pos.CENTER_LEFT);
 
-        Label hilfe = new Label("Linke Maustaste: drehen · Rechte: kippen · Rad: zoomen · Klick: Flugzeug wählen · "
-                + "Esc: abwählen · F: folgen · H: Leiste · F5: neu laden · Strg+F: suchen");
+        Label hilfe = new Label("Linke Maustaste: drehen · Rechte: kippen · Rad: zoomen · Klick: Flugzeug wählen");
         hilfe.getStyleClass().add("hinweis-klein");
         hilfe.setMinWidth(0);
         legende.setMinWidth(Region.USE_PREF_SIZE);
-        fps.setMinWidth(Region.USE_PREF_SIZE);
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
-        fps.getStyleClass().add("hinweis-klein");
-        HBox fuss = new HBox(16, legende, sonder, luecke, hilfe, fps);
+        HBox fuss = new HBox(16, legende, sonder, luecke, hilfe);
         fuss.setAlignment(Pos.CENTER_LEFT);
         fuss.getStyleClass().add("fuss");
         return fuss;
@@ -971,62 +961,5 @@ public class Oberflaeche extends StackPane {
 
     private static String zahl(long wert) {
         return String.format(Locale.GERMANY, "%,d", wert);
-    }
-
-    // ---- Tastatur und Bildrate ------------------------------------------------------------------
-
-    private void tastatur() {
-        sceneProperty().addListener((o, alt, szene) -> {
-            if (szene == null) {
-                return;
-            }
-            szene.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN), suche::requestFocus);
-            szene.getAccelerators().put(new KeyCodeCombination(KeyCode.F5), daten::jetztLaden);
-            szene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
-                if (e.getTarget() instanceof TextField) {
-                    if (e.getCode() == KeyCode.ESCAPE) {
-                        globusBereich.requestFocus();
-                    }
-                    return;
-                }
-                switch (e.getCode()) {
-                    case ESCAPE -> abwaehlen();
-                    case F -> {
-                        if (auswahl != null) {
-                            folgen = !folgen;
-                            ebene.aktuell(auswahl).ifPresent(this::infoAufbauen);
-                        }
-                    }
-                    case H -> {
-                        seite.setVisible(!seite.isVisible());
-                        seite.setManaged(seite.isVisible());
-                    }
-                    default -> {
-                        return;
-                    }
-                }
-                e.consume();
-            });
-        });
-    }
-
-    private void bildrate() {
-        new AnimationTimer() {
-            private long start;
-            private int bilder;
-
-            @Override
-            public void handle(long jetzt) {
-                if (start == 0) {
-                    start = jetzt;
-                }
-                bilder++;
-                if (jetzt - start >= 1_000_000_000L) {
-                    fps.setText(String.format(Locale.GERMANY, "%d FPS · %,d Dreiecke", bilder, ebene.dreiecke()));
-                    bilder = 0;
-                    start = jetzt;
-                }
-            }
-        }.start();
     }
 }

@@ -271,11 +271,6 @@ public class FlugzeugEbene extends Group {
         return bild;
     }
 
-    /** Anzahl Dreiecke, die gerade gezeichnet werden. */
-    public long dreiecke() {
-        return (long) gezeichnet.size() * modell.anzahlDreiecke();
-    }
-
     /** Das Flugzeug mit dieser Adresse an seiner zuletzt gezeichneten (vorausgerechneten) Position. */
     public Optional<LiveFlugzeug> aktuell(String icao24) {
         if (icao24 == null) {

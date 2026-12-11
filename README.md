@@ -68,7 +68,6 @@ Route von [adsbdb.com](https://www.adsbdb.com). Das ist dieselbe Quelle wie im F
 **Bedienung:**
 - Linke Maustaste ziehen dreht den Globus, rechte Maustaste kippt ihn, das Mausrad zoomt.
 - Ein Klick wählt ein Flugzeug, Fahren mit der Maus zeigt ein Kurzinfo.
-- Tasten: Esc wählt ab, F folgt dem Flugzeug, H blendet die Seitenleiste aus, F5 lädt neu, Strg+F springt in die Suche.
 
 Direkt mit Demo-Verkehr starten (ohne Internet), in PowerShell:
 
@@ -112,7 +111,6 @@ entfernt.
 | `FlugzeugInfo`, `FlugRoute`, `Flughafen` | Typ, Kennzeichen, Halter, Foto bzw. Start und Ziel (adsbdb) |
 | `Geo` | Entfernung, Kurs und Großkreis zwischen zwei Orten |
 | `DemoVerkehr` | Ausgedachter Verkehr ohne Internet |
-| `Konsole` | Konsolenprogramm mit denselben Optionen wie `flights_now.py` |
 
 ```java
 import flightapi.*;
@@ -130,27 +128,14 @@ live.flugzeugInfo("3c6444").ifPresent(System.out::println);    // Typ, Kennzeich
 
 Fehler (keine Verbindung, Tageslimit …) kommen als `FlightApiException` mit verständlicher Meldung.
 
-### Konsolenprogramm
-
-Dieselben Optionen wie `python flights_now.py` (`--world`, `--box`, `--limit`, `--watch`,
-`--details`, `--enrich`, `--json`, `--callsign`, `--country`, `--min-alt`, `--max-alt`,
-`--min-speed`, `--sort`, `--ground`, `--all`), dazu `--demo`:
-
-```
-mvn compile exec:java "-Dexec.mainClass=flightapi.Konsole" "-Dexec.args=--callsign DLH --details"
-mvn compile exec:java "-Dexec.mainClass=flightapi.Konsole" "-Dexec.args=--world --min-alt 12000 --enrich --limit 5"
-```
-
 ## Tests
 
 ```
 mvn test
 ```
 
-21 Tests prüfen das Lesen der OpenSky-Daten, die Filter, die Geo-Rechnung, den Demo-Verkehr, die
-Konsolenoptionen, das Hindrehen des Globus und dass die Flugzeug-Dreiecke nach außen zeigen.
-`src/test/java/Bildschirmfoto.java` startet die Oberfläche, klickt sich durch und speichert
-Bildschirmfotos nach `target/fotos`.
+Die Tests prüfen das Lesen der OpenSky-Daten, die Filter, die Geo-Rechnung, den Demo-Verkehr,
+das Hindrehen des Globus und dass die Flugzeug-Dreiecke nach außen zeigen.
 
 ### Flugzeugmodell
 
@@ -162,7 +147,7 @@ zusammengeführt, alle Flächen nach außen gedreht und symmetrisch auf **200 Dr
 
 - Ruckelt es bei vielen Flugzeugen: *Einstellungen → Modell* auf „Einfach“ (`flugzeug_einfach.obj`,
   120 Dreiecke) oder „Sehr einfach“ (eingebaut, 26 Dreiecke) stellen, oder oben ein kleineres
-  Gebiet wählen. Unten rechts stehen Bilder pro Sekunde und Anzahl Dreiecke.
+  Gebiet wählen.
 - Fehlt `flugzeug.obj`, wird das eingebaute, sehr einfache Flugzeug (26 Dreiecke) benutzt.
 - Ein anderes Modell: als OBJ unter demselben Namen speichern. Es wird für jedes Flugzeug kopiert,
   oft 10.000-mal, sollte also wenige Dreiecke haben (am besten unter 300). Zeigt es in die falsche
