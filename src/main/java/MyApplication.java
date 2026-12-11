@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
@@ -99,7 +100,8 @@ public class MyApplication extends Application {
 
         loadGeoJson(countryFillLayer, countryBorderLayer);
         loadCoastlines(root);
-        root.getChildren().add(new FlugzeugEbene(earthRadius)); // Live-Flugzeuge als 3D-Modelle
+        FlugzeugEbene flugzeugEbene = new FlugzeugEbene(earthRadius); // Live-Flugzeuge als 3D-Modelle
+        root.getChildren().add(flugzeugEbene);
 
         countries.forEach((key, value) -> System.out.println(key + ": " + value));
 
@@ -123,22 +125,26 @@ public class MyApplication extends Application {
 
         // CHANGED: Earth and camera pivot are separate scene elements
         Group sceneRoot = new Group(root, cameraPivot);
-        Scene scene = new Scene(sceneRoot, 1000, 700, true);
-        scene.setFill(Color.BLACK);
-        scene.setCamera(camera);
+        // GEÄNDERT: Der Globus ist eine SubScene, darüber liegt die Bedienoberfläche
+        SubScene globus = new SubScene(sceneRoot, 1000, 700, true, SceneAntialiasing.BALANCED);
+        globus.setFill(Color.BLACK);
+        globus.setCamera(camera);
+        Oberflaeche oberflaeche = new Oberflaeche(globus, root, flugzeugEbene, rotateX, rotateY, camera, earthRadius);
+        Scene scene = new Scene(oberflaeche, 1400, 860);
+        Pane eingabe = oberflaeche.globusBereich(); // Maussteuerung nur über dem Globus, nicht über den Bedienelementen
 
         // CHANGED: Capture mouse presses, releases, and drags
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
+        eingabe.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
             anchorX = e.getSceneX();
             anchorY = e.getSceneY();
             dragButton = e.getButton();
         });
 
-        scene.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> {
+        eingabe.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> {
             dragButton = null;
         });
 
-        scene.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> {
+        eingabe.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> {
             double deltaX = e.getSceneX() - anchorX;
             double deltaY = e.getSceneY() - anchorY;
 
@@ -159,7 +165,7 @@ public class MyApplication extends Application {
         // END CHANGED
 
         // Zoom with the mouse wheel
-        scene.setOnScroll(event -> {
+        eingabe.setOnScroll(event -> {
 
             double normalized = (cameraDistance - MIN_DISTANCE) / (MAX_DISTANCE - MIN_DISTANCE);
 
@@ -175,7 +181,7 @@ public class MyApplication extends Application {
 
         startButton.setOnAction(event -> stage.setScene(scene));
 
-        stage.setTitle("3D Sphere");
+        stage.setTitle("AirScanner");
         stage.setScene(menuScene);
         stage.show();
     }

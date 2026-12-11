@@ -47,3 +47,8 @@ mvnw.cmd
 
 ### Persönliche Proxy-Einstellung (siehe README) ###
 proxy.txt
+
+### Persönliches OpenSky-Konto und zwischengespeicherte Flugdaten (siehe README) ###
+opensky.json
+flugdaten-cache.json
+flugdaten-cache.json.tmp

@@ -12,11 +12,16 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Flugzeuge, die gerade in der Luft sind, wie {@code live_flights/flights_now.py} aus dem
@@ -31,8 +36,9 @@ import java.util.Optional;
  * }
  * </pre>
  *
- * OpenSky erlaubt ohne Konto nur eine begrenzte Zahl Abfragen pro Tag und neue Daten etwa alle
- * 10 Sekunden; also nicht öfter abfragen. Fehler kommen als {@link FlightApiException}.
+ * OpenSky erlaubt ohne Konto 400 Abfrage-Guthaben pro Tag (siehe {@link Gebiet#kosten()}), mit
+ * Konto 4000 (siehe {@link OpenSkyZugang}). Neue Daten gibt es etwa alle 10 Sekunden; also nicht
+ * öfter abfragen. Fehler kommen als {@link FlightApiException}.
  */
 public class LiveFlugzeuge {
 
@@ -66,16 +72,30 @@ public class LiveFlugzeuge {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
+    private final Optional<OpenSkyZugang> zugang = OpenSkyZugang.laden();
+    private final Map<String, Optional<FlugzeugInfo>> infoCache = new ConcurrentHashMap<>();
+    private final Map<String, Optional<FlugRoute>> routenCache = new ConcurrentHashMap<>();
+    private volatile Integer restGuthaben;
+    private volatile Path cacheDatei;
+
     // ---- OpenSky: Positionen ---------------------------------------------------------------
 
     /** Alle Flugzeuge mit Position über Deutschland (in der Luft und am Boden), höchste zuerst. */
     public List<LiveFlugzeug> ueberDeutschland() {
-        return imBereich(47.2, 5.8, 55.1, 15.1);
+        return imGebiet(Gebiet.DEUTSCHLAND);
     }
 
-    /** Alle Flugzeuge weltweit (viele Tausend; zählt bei OpenSky mehr als eine Abfrage). */
+    /** Alle Flugzeuge weltweit (viele Tausend; kostet bei OpenSky 4 Abfrage-Guthaben). */
     public List<LiveFlugzeug> weltweit() {
-        return abfragen(OPENSKY_URL + "?extended=1");
+        return imGebiet(Gebiet.WELT);
+    }
+
+    /** Alle Flugzeuge in einem vordefinierten Gebiet, höchste zuerst. */
+    public List<LiveFlugzeug> imGebiet(Gebiet gebiet) {
+        if (gebiet == Gebiet.WELT) {
+            return abfragen(OPENSKY_URL + "?extended=1", true);
+        }
+        return imBereich(gebiet.breiteMin, gebiet.laengeMin, gebiet.breiteMax, gebiet.laengeMax);
     }
 
     /**
@@ -88,12 +108,13 @@ public class LiveFlugzeuge {
      */
     public List<LiveFlugzeug> imBereich(double breiteMin, double laengeMin, double breiteMax, double laengeMax) {
         return abfragen(OPENSKY_URL + "?extended=1&lamin=" + breiteMin + "&lomin=" + laengeMin
-                + "&lamax=" + breiteMax + "&lomax=" + laengeMax);
+                + "&lamax=" + breiteMax + "&lomax=" + laengeMax, true);
     }
 
     /** Ein bestimmtes Flugzeug über seine ICAO-24-Adresse, leer wenn OpenSky es gerade nicht sieht. */
     public Optional<LiveFlugzeug> flugzeug(String icao24) {
-        List<LiveFlugzeug> treffer = abfragen(OPENSKY_URL + "?extended=1&icao24=" + enc(icao24.toLowerCase()));
+        List<LiveFlugzeug> treffer =
+                abfragen(OPENSKY_URL + "?extended=1&icao24=" + enc(icao24.toLowerCase()), false);
         return treffer.stream().findFirst();
     }
 
@@ -104,39 +125,117 @@ public class LiveFlugzeuge {
 
     /** Nur Flugzeuge, deren Rufzeichen so beginnt, z. B. {@code "DLH"} für Lufthansa. */
     public static List<LiveFlugzeug> mitRufzeichen(List<LiveFlugzeug> flugzeuge, String anfang) {
-        String gesucht = anfang.trim().toUpperCase();
-        return flugzeuge.stream()
-                .filter(f -> f.rufzeichen() != null && f.rufzeichen().toUpperCase().startsWith(gesucht))
-                .toList();
+        return new FlugFilter().wo(FlugFilter.Wo.ALLE).rufzeichen(anfang).anwenden(flugzeuge);
     }
 
-    private List<LiveFlugzeug> abfragen(String url) {
-        HttpResponse<String> antwort = senden(url);
+    /** Abfrage-Guthaben, das OpenSky laut letzter Antwort heute noch übrig hat; null wenn unbekannt. */
+    public Integer restGuthaben() {
+        return restGuthaben;
+    }
+
+    /** true, wenn mit OpenSky-Konto abgefragt wird (mehr Guthaben). */
+    public boolean mitKonto() {
+        return zugang.isPresent();
+    }
+
+    /**
+     * Speichert jede erfolgreiche Antwort in dieser Datei, damit sie beim nächsten Start ohne
+     * Verbindung oder bei aufgebrauchtem Guthaben mit {@link #ausDatei(Path)} gelesen werden kann.
+     */
+    public LiveFlugzeuge mitCache(Path datei) {
+        this.cacheDatei = datei;
+        return this;
+    }
+
+    /** Liest eine gespeicherte OpenSky-Antwort (siehe {@link #mitCache(Path)}). */
+    public static List<LiveFlugzeug> ausDatei(Path datei) throws IOException {
+        return auswerten(Files.readString(datei, StandardCharsets.UTF_8));
+    }
+
+    private List<LiveFlugzeug> abfragen(String url, boolean speichern) {
+        HttpResponse<String> antwort = opensky(url);
+        antwort.headers().firstValue("X-Rate-Limit-Remaining").ifPresent(wert -> {
+            try {
+                restGuthaben = Integer.parseInt(wert.strip());
+            } catch (NumberFormatException e) {
+                // ignorieren
+            }
+        });
         if (antwort.statusCode() == 429) {
+            restGuthaben = 0;
+            OptionalLong warten = antwort.headers().firstValueAsLong("X-Rate-Limit-Retry-After-Seconds");
             throw new FlightApiException(
-                    "OpenSky: zu viele Abfragen (Tageslimit erreicht oder zu schnell hintereinander)",
-                    429, "rate_limited", true);
+                    "OpenSky: zu viele Abfragen (Tageslimit erreicht"
+                            + (warten.isPresent() ? ", wieder möglich in " + dauer(warten.getAsLong()) : "")
+                            + ")",
+                    429, "rate_limited", true, warten.isPresent() ? warten.getAsLong() : null, null);
+        }
+        if (antwort.statusCode() == 401) {
+            throw new FlightApiException("OpenSky: Anmeldung abgelehnt (HTTP 401), opensky.json prüfen",
+                    401, "unauthorized", false);
         }
         if (antwort.statusCode() >= 400) {
             throw new FlightApiException("OpenSky: HTTP " + antwort.statusCode(),
                     antwort.statusCode(), null, antwort.statusCode() >= 500);
         }
+        List<LiveFlugzeug> liste = auswerten(antwort.body());
+        Path datei = cacheDatei;
+        if (speichern && datei != null) {
+            try {
+                Path temp = datei.resolveSibling(datei.getFileName() + ".tmp");
+                Files.writeString(temp, antwort.body(), StandardCharsets.UTF_8);
+                Files.move(temp, datei, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                System.out.println("[Flugdaten] Cache nicht gespeichert: " + e.getMessage());
+            }
+        }
+        return liste;
+    }
+
+    private static List<LiveFlugzeug> auswerten(String json) {
         List<LiveFlugzeug> liste = new ArrayList<>();
-        Json.parse(antwort.body()).path("states").forEach(s -> {
+        Json.parse(json).path("states").forEach(s -> {
             LiveFlugzeug f = LiveFlugzeug.aus(s);
             if (f.hatPosition()) {
                 liste.add(f);
             }
         });
-        liste.sort(Comparator.comparing((LiveFlugzeug f) -> f.hoeheMeter() == null ? 0 : f.hoeheMeter()).reversed());
+        liste.sort(Comparator.comparingDouble(LiveFlugzeug::flughoehe).reversed());
         return liste;
+    }
+
+    private HttpResponse<String> opensky(String url) {
+        if (zugang.isEmpty()) {
+            return senden(url, null);
+        }
+        HttpResponse<String> antwort = senden(url, zugang.get().token(http));
+        if (antwort.statusCode() == 401) { // Token abgelaufen: einmal neu anmelden
+            zugang.get().vergessen();
+            antwort = senden(url, zugang.get().token(http));
+        }
+        return antwort;
+    }
+
+    private static String dauer(long sekunden) {
+        return sekunden >= 3600 ? (sekunden / 3600) + " h " + (sekunden % 3600 / 60) + " min"
+                : sekunden >= 60 ? (sekunden / 60) + " min" : sekunden + " s";
     }
 
     // ---- adsbdb: Flugzeugtyp und Route -----------------------------------------------------
 
-    /** Typ, Kennzeichen und Halter zu einer ICAO-24-Adresse; leer, wenn adsbdb das Flugzeug nicht kennt. */
+    /**
+     * Typ, Kennzeichen und Halter zu einer ICAO-24-Adresse; leer, wenn adsbdb das Flugzeug nicht
+     * kennt. Ergebnisse werden gemerkt, eine zweite Frage kostet keine Abfrage.
+     */
     public Optional<FlugzeugInfo> flugzeugInfo(String icao24) {
-        return adsbdb("aircraft/" + enc(icao24), "aircraft").map(FlugzeugInfo::aus);
+        String schluessel = icao24.toLowerCase();
+        Optional<FlugzeugInfo> gemerkt = infoCache.get(schluessel);
+        if (gemerkt != null) {
+            return gemerkt;
+        }
+        Optional<FlugzeugInfo> info = adsbdb("aircraft/" + enc(schluessel), "aircraft").map(FlugzeugInfo::aus);
+        infoCache.put(schluessel, info);
+        return info;
     }
 
     /** Typ, Kennzeichen und Halter eines Live-Flugzeugs. */
@@ -144,12 +243,19 @@ public class LiveFlugzeuge {
         return flugzeugInfo(flugzeug.icao24());
     }
 
-    /** Start- und Zielflughafen zu einem Rufzeichen wie {@code DLH400}; leer, wenn unbekannt. */
+    /** Start- und Zielflughafen zu einem Rufzeichen wie {@code DLH400}; leer, wenn unbekannt. Wird gemerkt. */
     public Optional<FlugRoute> route(String rufzeichen) {
         if (rufzeichen == null || rufzeichen.isBlank()) {
             return Optional.empty();
         }
-        return adsbdb("callsign/" + enc(rufzeichen.trim()), "flightroute").map(FlugRoute::aus);
+        String schluessel = rufzeichen.strip().toUpperCase();
+        Optional<FlugRoute> gemerkt = routenCache.get(schluessel);
+        if (gemerkt != null) {
+            return gemerkt;
+        }
+        Optional<FlugRoute> route = adsbdb("callsign/" + enc(schluessel), "flightroute").map(FlugRoute::aus);
+        routenCache.put(schluessel, route);
+        return route;
     }
 
     /** Start- und Zielflughafen eines Live-Flugzeugs; leer ohne Rufzeichen oder wenn unbekannt. */
@@ -158,7 +264,7 @@ public class LiveFlugzeuge {
     }
 
     private Optional<JsonNode> adsbdb(String pfad, String feld) {
-        HttpResponse<String> antwort = senden(ADSBDB_URL + "/" + pfad);
+        HttpResponse<String> antwort = senden(ADSBDB_URL + "/" + pfad, null);
         if (antwort.statusCode() == 404) {
             return Optional.empty();
         }
@@ -170,14 +276,38 @@ public class LiveFlugzeuge {
         return inhalt.isObject() ? Optional.of(inhalt) : Optional.empty();
     }
 
+    /**
+     * Lädt eine beliebige Datei (z. B. das Flugzeugfoto aus {@link FlugzeugInfo#fotoUrl()}) über
+     * dieselbe Verbindung, also auch über den Proxy aus {@code proxy.txt}.
+     */
+    public byte[] datei(String url) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build();
+        try {
+            HttpResponse<byte[]> antwort = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            if (antwort.statusCode() >= 400) {
+                throw new FlightApiException(request.uri().getHost() + ": HTTP " + antwort.statusCode(),
+                        antwort.statusCode(), null, antwort.statusCode() >= 500);
+            }
+            return antwort.body();
+        } catch (IOException e) {
+            throw new FlightApiException("Keine Verbindung zu " + request.uri().getHost() + ": " + e, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new FlightApiException("Abgebrochen", e);
+        }
+    }
+
     // ---- HTTP ------------------------------------------------------------------------------
 
-    private HttpResponse<String> senden(String url) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+    private HttpResponse<String> senden(String url, String token) {
+        HttpRequest.Builder anfrage = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(90)) // weltweit sind es mehrere MB
                 .header("Accept", "application/json")
-                .GET()
-                .build();
+                .GET();
+        if (token != null) {
+            anfrage.header("Authorization", "Bearer " + token);
+        }
+        HttpRequest request = anfrage.build();
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -239,5 +369,10 @@ public class LiveFlugzeuge {
 
     private static String enc(String text) {
         return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+
+    /** Zeitpunkt der Datei (für Anzeige „Stand von …“ beim Cache). */
+    public static Instant stand(Path datei) throws IOException {
+        return Files.getLastModifiedTime(datei).toInstant();
     }
 }

@@ -1,0 +1,190 @@
+/* Aussehen der Bedienoberfläche von AirScanner (dunkel, halbtransparent über dem Globus) */
+
+.airscanner {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", "Arial", sans-serif;
+    -fx-font-size: 12px;
+    -fx-base: #1b2433;
+    -fx-background: #0b1018;
+    -fx-control-inner-background: #121a27;
+    -fx-accent: #33e1ff;
+    -fx-focus-color: #33e1ff;
+    -fx-faint-focus-color: transparent;
+}
+
+.globus {
+    -fx-background-color: black;
+}
+
+.label, .check-box {
+    -fx-text-fill: #dfe7f3;
+}
+
+.text-field {
+    -fx-prompt-text-fill: #6f819c;
+}
+
+.leiste {
+    -fx-background-color: rgba(8, 12, 20, 0.92);
+    -fx-padding: 6 10 6 10;
+    -fx-border-color: transparent transparent rgba(120, 170, 255, 0.25) transparent;
+}
+
+.logo {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-padding: 0 10 0 0;
+}
+
+.status {
+    -fx-font-size: 11px;
+}
+
+.status-ok {
+    -fx-text-fill: #9be7a7;
+}
+
+.status-fehler {
+    -fx-text-fill: #ffb3b3;
+}
+
+.fuss {
+    -fx-background-color: rgba(8, 12, 20, 0.85);
+    -fx-padding: 5 10 5 10;
+}
+
+.panel, .titled-pane > .content {
+    -fx-background-color: rgba(12, 18, 30, 0.88);
+    -fx-background-radius: 0 0 8 8;
+    -fx-border-color: rgba(120, 170, 255, 0.2);
+    -fx-border-radius: 0 0 8 8;
+    -fx-padding: 10;
+}
+
+.panel {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+
+.titled-pane > .title {
+    -fx-background-color: rgba(28, 40, 62, 0.95);
+    -fx-background-radius: 8 8 0 0;
+    -fx-padding: 6 8 6 8;
+}
+
+.titled-pane > .title > .text {
+    -fx-fill: white;
+    -fx-font-weight: bold;
+}
+
+.titled-pane > .title > .arrow-button > .arrow {
+    -fx-background-color: #9fb3d1;
+}
+
+.rollen, .rollen > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.hinweis-klein {
+    -fx-text-fill: #8fa3bf;
+    -fx-font-size: 11px;
+}
+
+.zwischentitel {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 6 0 0 0;
+}
+
+.wert {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.info-titel {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #33e1ff;
+}
+
+.untertitel {
+    -fx-text-fill: #b8c7dd;
+}
+
+.strecke {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.schliessen {
+    -fx-background-color: transparent;
+    -fx-text-fill: #9fb3d1;
+    -fx-font-size: 14px;
+}
+
+.schliessen:hover {
+    -fx-text-fill: white;
+}
+
+.notfall {
+    -fx-background-color: #c1121f;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 6 12 6 12;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.hinweis {
+    -fx-background-color: rgba(120, 80, 0, 0.92);
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 6;
+}
+
+.hinweis .label {
+    -fx-text-fill: white;
+}
+
+.schwebe {
+    -fx-background-color: rgba(8, 12, 20, 0.92);
+    -fx-text-fill: white;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 4;
+    -fx-border-color: rgba(51, 225, 255, 0.6);
+    -fx-border-radius: 4;
+}
+
+.list-view {
+    -fx-background-color: rgba(10, 15, 24, 0.9);
+    -fx-font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
+    -fx-font-size: 11px;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #dfe7f3;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: rgba(51, 225, 255, 0.15);
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: rgba(51, 225, 255, 0.35);
+}
+
+.notfall-zeile {
+    -fx-text-fill: #ff6b81;
+}
+
+.text-field.fehler {
+    -fx-border-color: #ff4d6d;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: #33e1ff;
+    -fx-background-insets: 0;
+    -fx-padding: 3;
+}

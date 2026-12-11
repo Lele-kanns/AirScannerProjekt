@@ -59,14 +59,26 @@ public class FlugzeugModell {
      * @param oben  Achse der OBJ-Datei, die nach oben zeigt, meist {@code "+Y"}
      */
     public static FlugzeugModell laden(String vorne, String oben) {
-        try (InputStream obj = FlugzeugModell.class.getResourceAsStream("/flugzeug.obj")) {
+        return laden("/flugzeug.obj", vorne, oben);
+    }
+
+    /**
+     * Lädt eine OBJ-Datei aus den Ressourcen, z. B. {@code "/flugzeug_einfach.obj"}; fehlt sie oder
+     * ist sie {@code null}, das eingebaute Modell.
+     */
+    public static FlugzeugModell laden(String ressource, String vorne, String oben) {
+        if (ressource == null) {
+            return eingebaut();
+        }
+        String name = ressource.substring(ressource.lastIndexOf('/') + 1);
+        try (InputStream obj = FlugzeugModell.class.getResourceAsStream(ressource)) {
             if (obj != null) {
                 FlugzeugModell modell = ausObj(obj, vorne, oben);
-                System.out.println("[Flugzeugmodell] flugzeug.obj geladen: " + modell.anzahlDreiecke() + " Dreiecke");
+                System.out.println("[Flugzeugmodell] " + name + " geladen: " + modell.anzahlDreiecke() + " Dreiecke");
                 return modell;
             }
         } catch (IOException | RuntimeException e) {
-            System.out.println("[Flugzeugmodell] flugzeug.obj nicht lesbar (" + e.getMessage()
+            System.out.println("[Flugzeugmodell] " + name + " nicht lesbar (" + e.getMessage()
                     + "), nehme das eingebaute Modell");
         }
         return eingebaut();
